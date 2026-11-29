@@ -124,28 +124,92 @@ function fijarEfectos(valor) {
 
 iniciarMusica();
 
-/* ---- Sonido agradable para las actividades ---- */
-let contextoAudio = null;
+/* ==========================================================
+   EFECTOS DE SONIDO (botón Efectos)
+   Para cambiar un sonido, cambia solo el nombre del archivo.
+   "ganancia" iguala el volumen de cada archivo (1 = sin cambios).
+   ========================================================== */
+const CARPETA_EFECTOS = "efectos%20sonido/";
 
-function tono(notas) {
-  if (!efectosOn) return;
+const SONIDOS = {
+  click:     { archivo: "minecraft-click-cropped.mp3", ganancia: 3.35 },  // botones y tarjetas
+  mover:     { archivo: "mouse-click-test.mp3",        ganancia: 1.48 },  // mover una pieza o un paso
+  acierto:   { archivo: "check-mark.mp3",              ganancia: 1.06 },  // algo bien hecho
+  error:     { archivo: "cartoon-boing-sfx.mp3",       ganancia: 0.87 },  // algo que no encajó
+  nivel:     { archivo: "ta-da.mp3",                   ganancia: 2.60 },  // nivel completado
+  siguiente: { archivo: "page-flip.mp3",               ganancia: 2.09 }   // pasar de nivel / de paso
+};
+
+let contextoEfectos = null;
+const bufferesEfectos = {};
+let pendientesEfectos = [];
+
+function cargarEfectos() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try { contextoEfectos = new AC(); } catch (error) { return; }
+
+  Object.keys(SONIDOS).forEach(function (nombre) {
+    fetch(CARPETA_EFECTOS + SONIDOS[nombre].archivo)
+      .then(function (r) { return r.arrayBuffer(); })
+      .then(function (datos) {
+        return new Promise(function (ok, mal) { contextoEfectos.decodeAudioData(datos, ok, mal); });
+      })
+      .then(function (buffer) { bufferesEfectos[nombre] = buffer; })
+      .catch(function () { /* si falta un archivo, ese sonido simplemente no suena */ });
+  });
+}
+
+function sonar(nombre) {
+  if (!efectosOn || !contextoEfectos || !bufferesEfectos[nombre]) return;
   try {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    contextoAudio = contextoAudio || new Audio();
-    let t = contextoAudio.currentTime;
-    notas.forEach(function (hz) {
-      const osc = contextoAudio.createOscillator(), vol = contextoAudio.createGain();
-      osc.frequency.value = hz;
-      vol.gain.setValueAtTime(0.12, t);
-      vol.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-      osc.connect(vol);
-      vol.connect(contextoAudio.destination);
-      osc.start(t);
-      osc.stop(t + 0.22);
-      t += 0.13;
-    });
+    if (contextoEfectos.state === "suspended") contextoEfectos.resume();
+    const fuente = contextoEfectos.createBufferSource();
+    const volumen = contextoEfectos.createGain();
+    fuente.buffer = bufferesEfectos[nombre];
+    volumen.gain.value = SONIDOS[nombre].ganancia;
+    fuente.connect(volumen);
+    volumen.connect(contextoEfectos.destination);
+    fuente.start();
   } catch (error) { /*sin sonido*/ }
+}
+
+// Si en el mismo instante se acierta y se completa el nivel, solo suena el del nivel
+function sonarDiferido(nombre) {
+  if (nombre === "nivel") {
+    pendientesEfectos.forEach(clearTimeout);
+    pendientesEfectos = [];
+    sonar("nivel");
+    return;
+  }
+  pendientesEfectos.push(setTimeout(function () { sonar(nombre); }, 0));
+}
+
+/* Las actividades llaman a tono() para los pasos sueltos (mover un disco, un paso, una pieza a la caja).
+   Los aciertos, errores y niveles suenan desde pixelReaccion(). */
+function tono(notas) {
+  if (notas.length === 1 && (notas[0] === 660 || notas[0] === 523)) sonarDiferido("mover");
+}
+
+/* ---- Sonido al tocar botones y tarjetas ---- */
+const BOTONES_CON_SONIDO = ".nav-btn, .boton-secundario, .boton-redondo, .tarjeta-mapa, .boton-volver, .btn-juego, .cerrar";
+
+function activarSonidosInterfaz() {
+  document.addEventListener("click", function (evento) {
+    const elemento = evento.target.closest(BOTONES_CON_SONIDO);
+    if (!elemento || elemento.disabled || elemento.getAttribute("aria-disabled") === "true") return;
+
+    const pasaPagina = elemento.id === "btn-siguiente" || elemento.id === "demo-sig" || elemento.id === "demo-atras";
+    sonar(pasaPagina ? "siguiente" : "click");
+
+    // Si es un enlace, se espera un instante para que alcance a oírse antes de cambiar de página
+    const enlace = elemento.closest("a[href]");
+    if (enlace && efectosOn && !evento.defaultPrevented && !evento.ctrlKey && !evento.metaKey &&
+        !evento.shiftKey && evento.button === 0 && !enlace.target && !enlace.hasAttribute("download")) {
+      evento.preventDefault();
+      setTimeout(function () { window.location.href = enlace.href; }, 180);
+    }
+  });
 }
 
 /* ---- Íconos de la barra ---- */
@@ -214,13 +278,6 @@ function crearBarra() {
   });
   document.getElementById("btn-efectos").addEventListener("click", function () {
     fijarEfectos(!efectosOn);
-  });
-}
-
-/* ---- Mapa: marcar las secciones ya visitadas ---- */
-function marcarVisitadas() {
-  document.querySelectorAll(".tarjeta-mapa").forEach(function (tarjeta) {
-    tarjeta.classList.toggle("visto", visitadas.includes(tarjeta.dataset.id));
   });
 }
 
@@ -304,6 +361,7 @@ function terminarReaccion() {
 
 /* Las actividades la llaman así: pixelReaccion("acierto" | "error" | "nivel") */
 function pixelReaccion(nombre) {
+  sonarDiferido(nombre);                            // el efecto de sonido de esta reacción
   const v = videosPixel[nombre];
   if (!v) return;                                   // páginas sin círculo: no hace nada
   if (reaccionActual && PRIORIDAD_PIXEL[reaccionActual] > PRIORIDAD_PIXEL[nombre]) return;
@@ -376,6 +434,7 @@ function crearPixel() {
 /* ---- Arranque ---- */
 if (pagina !== "inicio") crearBarra();
 if (pagina === "mapa" || pagina.indexOf("actividad") === 0) crearPixel();
-if (pagina === "mapa") marcarVisitadas();
 activarVentanas();
 activarEscuchar();
+cargarEfectos();
+activarSonidosInterfaz();
