@@ -47,7 +47,7 @@ let vozOn     = leer("voz", true);
 let efectosOn = leer("efectos", true);
 
 /* Si renombras la carpeta o la canción, cambia solo esta línea */
-const RUTA_MUSICA = "efectos-sonido/Where_the_Fireflies_Rest.mp3";
+const RUTA_MUSICA = "efectos%20sonido/Where_the_Fireflies_Rest.mp3";
 const VOLUMEN_MUSICA = 0.25;   // suave, para no tapar la voz
 const VOLUMEN_BAJO = 0.08;     // mientras alguien habla
 
