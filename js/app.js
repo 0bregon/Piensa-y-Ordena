@@ -1,3 +1,4 @@
+
 /* ==========================================================
    Piensa y Ordena - Lógica general
    Este archivo lo usan TODAS las páginas HTML.
@@ -47,7 +48,7 @@ let vozOn     = leer("voz", true);
 let efectosOn = leer("efectos", true);
 
 /* Si renombras la carpeta o la canción, cambia solo esta línea */
-const RUTA_MUSICA = "efectos%20sonido/Where_the_Fireflies_Rest.mp3";
+const RUTA_MUSICA = "efectos-sonido/Where_the_Fireflies_Rest.mp3";
 const VOLUMEN_MUSICA = 0.25;   // suave, para no tapar la voz
 const VOLUMEN_BAJO = 0.08;     // mientras alguien habla
 
@@ -271,8 +272,16 @@ function activarEscuchar() {
   });
 }
 
+/* ---- Pixel en un círculo, arriba a la derecha (mapa y actividades) ---- */
+function crearPixel() {
+  document.body.classList.add("con-pixel");
+  document.body.insertAdjacentHTML("afterbegin",
+    '<div id="pixel-circulo" class="pixel-circulo" role="img" aria-label="Pixel, tu amigo robot"></div>');
+}
+
 /* ---- Arranque ---- */
 if (pagina !== "inicio") crearBarra();
+if (pagina === "mapa" || pagina.indexOf("actividad") === 0) crearPixel();
 if (pagina === "mapa") marcarVisitadas();
 activarVentanas();
 activarEscuchar();
