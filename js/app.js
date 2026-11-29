@@ -1,4 +1,3 @@
-
 /* ==========================================================
    Piensa y Ordena - Lógica general
    Este archivo lo usan TODAS las páginas HTML.
@@ -37,26 +36,98 @@ if (!visitadas.includes(pagina)) {
   guardar("visitadas", visitadas);
 }
 
-let sonido = leer("sonido", true);
+/* ==========================================================
+   TRES CONTROLES DE SONIDO, INDEPENDIENTES
+   - Música: la canción de fondo
+   - Voz: la narración (Escuchar y, más adelante, Pixel)
+   - Efectos: los sonidos de las actividades
+   ========================================================== */
+let musicaOn  = leer("musica", true);
+let vozOn     = leer("voz", true);
+let efectosOn = leer("efectos", true);
 
-/* ---- Sonido activado o silenciado ---- */
-function fijarSonido(valor) {
-  sonido = valor;
-  guardar("sonido", sonido);
-  if (!sonido && "speechSynthesis" in window) speechSynthesis.cancel();
+/* Si renombras la carpeta o la canción, cambia solo esta línea */
+const RUTA_MUSICA = "efectos-sonido/Where_the_Fireflies_Rest.mp3";
+const VOLUMEN_MUSICA = 0.25;   // suave, para no tapar la voz
+const VOLUMEN_BAJO = 0.08;     // mientras alguien habla
 
-  const boton = document.getElementById("btn-sonido");
-  if (boton) {
-    boton.setAttribute("aria-pressed", String(sonido));
-    boton.setAttribute("aria-label", sonido ? "Sonido activado" : "Sonido silenciado");
-  }
+/* ---- Actualiza el aspecto de un botón (activado / silenciado) ---- */
+function pintarBoton(id, activo, nombre) {
+  const boton = document.getElementById(id);
+  if (!boton) return;
+  boton.setAttribute("aria-pressed", String(activo));
+  boton.setAttribute("aria-label", nombre + (activo ? " activada" : " silenciada"));
 }
+
+/* ---- Música de fondo ---- */
+const musica = new Audio(RUTA_MUSICA);
+musica.loop = true;
+musica.preload = "auto";
+musica.volume = VOLUMEN_MUSICA;
+
+// Cada página es un archivo distinto: se recuerda por dónde iba la canción
+musica.addEventListener("loadedmetadata", function () {
+  const t = leer("musicaTiempo", 0);
+  if (t > 0 && t < musica.duration) musica.currentTime = t;
+});
+
+function guardarTiempoMusica() {
+  if (!musica.paused) guardar("musicaTiempo", musica.currentTime);
+}
+setInterval(guardarTiempoMusica, 1000);
+window.addEventListener("pagehide", guardarTiempoMusica);
+
+// Los navegadores no dejan sonar nada hasta el primer toque del niño
+function esperarPrimerToque() {
+  const arrancar = function () {
+    document.removeEventListener("pointerdown", arrancar);
+    document.removeEventListener("keydown", arrancar);
+    iniciarMusica();
+  };
+  document.addEventListener("pointerdown", arrancar);
+  document.addEventListener("keydown", arrancar);
+}
+
+function iniciarMusica() {
+  if (!musicaOn) return;
+  const intento = musica.play();
+  if (intento && intento.catch) intento.catch(esperarPrimerToque);
+}
+
+function fijarMusica(valor) {
+  musicaOn = valor;
+  guardar("musica", musicaOn);
+  if (musicaOn) iniciarMusica(); else musica.pause();
+  pintarBoton("btn-musica", musicaOn, "Música");
+}
+
+// Si la pestaña se oculta, la música se pausa; al volver, continúa
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) musica.pause(); else iniciarMusica();
+});
+
+/* ---- Voz ---- */
+function fijarVoz(valor) {
+  vozOn = valor;
+  guardar("voz", vozOn);
+  if (!vozOn && "speechSynthesis" in window) speechSynthesis.cancel();
+  pintarBoton("btn-voz", vozOn, "Voz");
+}
+
+/* ---- Efectos ---- */
+function fijarEfectos(valor) {
+  efectosOn = valor;
+  guardar("efectos", efectosOn);
+  pintarBoton("btn-efectos", efectosOn, "Efectos");
+}
+
+iniciarMusica();
 
 /* ---- Sonido agradable para las actividades ---- */
 let contextoAudio = null;
 
 function tono(notas) {
-  if (!sonido) return;
+  if (!efectosOn) return;
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
@@ -81,6 +152,12 @@ const ICONOS = {
   inicio: '<path d="M12 3 2.5 11.5H5V20h5v-6h4v6h5v-8.5h2.5z"/>',
   mapa: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
   ayuda: '<circle cx="12" cy="12" r="10"/><text x="12" y="17.5" text-anchor="middle" font-size="15" font-weight="bold" font-family="Trebuchet MS, Verdana, sans-serif" fill="#1a5fb4">?</text>',
+  musicaOn: '<path d="M10 3v10.6A3.5 3.5 0 1 0 12 17V7h6V3z"/>',
+  musicaOff: '<path d="M10 3v10.6A3.5 3.5 0 1 0 12 17V7h6V3z"/><path class="trazo" d="M4 4l16 16"/>',
+  vozOn: '<path d="M12 14a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 14z"/><path class="trazo" d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',
+  vozOff: '<path d="M12 14a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 14z"/><path class="trazo" d="M6 11a6 6 0 0 0 12 0M12 17v4M4 4l16 16"/>',
+  efectosOn: '<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z"/>',
+  efectosOff: '<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z"/><path class="trazo" d="M4 4l16 16"/>',
   sonidoOn: '<path d="M3 9v6h4l5 4V5L7 9z"/><path class="trazo" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/>',
   sonidoOff: '<path d="M3 9v6h4l5 4V5L7 9z"/><path class="trazo" d="M16 9.5l5 5M21 9.5l-5 5"/>'
 };
@@ -99,9 +176,12 @@ function crearBarra() {
       '</div>' +
       '<div class="barra-grupo">' +
         '<button type="button" id="btn-ayuda" class="nav-btn">' + icono("ayuda") + 'Ayuda</button>' +
-        '<button type="button" id="btn-sonido" class="nav-btn" aria-pressed="' + sonido + '" aria-label="' +
-          (sonido ? "Sonido activado" : "Sonido silenciado") + '">' +
-          icono("sonidoOn", "ico-on") + icono("sonidoOff", "ico-off") + 'Sonido</button>' +
+        '<button type="button" id="btn-musica" class="nav-btn" aria-pressed="' + musicaOn + '" aria-label="Música ' + (musicaOn ? "activada" : "silenciada") + '">' +
+          icono("musicaOn", "ico-on") + icono("musicaOff", "ico-off") + 'Música</button>' +
+        '<button type="button" id="btn-voz" class="nav-btn" aria-pressed="' + vozOn + '" aria-label="Voz ' + (vozOn ? "activada" : "silenciada") + '">' +
+          icono("vozOn", "ico-on") + icono("vozOff", "ico-off") + 'Voz</button>' +
+        '<button type="button" id="btn-efectos" class="nav-btn" aria-pressed="' + efectosOn + '" aria-label="Efectos ' + (efectosOn ? "activados" : "silenciados") + '">' +
+          icono("efectosOn", "ico-on") + icono("efectosOff", "ico-off") + 'Efectos</button>' +
       '</div>' +
     '</nav>' +
 
@@ -112,7 +192,9 @@ function crearBarra() {
         '<ul>' +
           '<li><strong>Inicio</strong> te lleva a la primera pantalla.</li>' +
           '<li><strong>Mapa</strong> te deja elegir a dónde ir.</li>' +
-          '<li><strong>Sonido</strong> enciende o apaga el sonido.</li>' +
+          '<li><strong>Música</strong> enciende o apaga la canción.</li>' +
+          '<li><strong>Voz</strong> enciende o apaga la voz.</li>' +
+          '<li><strong>Efectos</strong> enciende o apaga los sonidos del juego.</li>' +
           '<li><strong>Ayuda</strong> abre esta ventana.</li>' +
         '</ul>' +
         '<button type="button" class="boton-secundario cerrar">Cerrar</button>' +
@@ -123,8 +205,14 @@ function crearBarra() {
     document.getElementById("ayuda").showModal();
   });
 
-  document.getElementById("btn-sonido").addEventListener("click", function () {
-    fijarSonido(!sonido);
+  document.getElementById("btn-musica").addEventListener("click", function () {
+    fijarMusica(!musicaOn);
+  });
+  document.getElementById("btn-voz").addEventListener("click", function () {
+    fijarVoz(!vozOn);
+  });
+  document.getElementById("btn-efectos").addEventListener("click", function () {
+    fijarEfectos(!efectosOn);
   });
 }
 
@@ -165,7 +253,7 @@ function activarEscuchar() {
     boton.hidden = false;
 
     boton.addEventListener("click", function () {
-      fijarSonido(true);
+      fijarVoz(true);
       speechSynthesis.cancel();
 
       const texto = document.getElementById(boton.dataset.leer).innerText;
@@ -176,6 +264,8 @@ function activarEscuchar() {
         return v.lang.startsWith("es");
       });
       if (española) voz.voice = española;
+      voz.onstart = function () { musica.volume = VOLUMEN_BAJO; };
+      voz.onend = voz.onerror = function () { musica.volume = VOLUMEN_MUSICA; };
       speechSynthesis.speak(voz);
     });
   });
