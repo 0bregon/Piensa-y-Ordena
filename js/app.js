@@ -275,6 +275,20 @@ function activarEscuchar() {
 /* ---- Pixel en un círculo, arriba a la derecha (mapa y actividades) ---- */
 function crearPixel() {
   document.body.classList.add("con-pixel");
+
+  // El estilo va aquí mismo, así no hay que editar estilos.css
+  const estilo = document.createElement("style");
+  estilo.textContent =
+    ".pixel-circulo{position:fixed;top:0.6rem;right:0.8rem;z-index:4;width:4.2rem;height:4.2rem;" +
+      "background:#e2f1fd url('img/pixel.png') 52% 14% / 180% no-repeat;" +
+      "border:0.25rem solid #1a5fb4;border-radius:50%;box-shadow:0 0.2rem 0.5rem rgba(0,0,0,0.25);}" +
+    "body.con-pixel .interna{padding-top:5.3rem;}" +
+    "@media (max-width:640px){.pixel-circulo{width:3.4rem;height:3.4rem;top:0.4rem;right:0.5rem;}" +
+      "body.con-pixel .interna{padding-top:4.4rem;}}" +
+    "@media (max-height:560px){.pixel-circulo{width:3.2rem;height:3.2rem;top:0.4rem;right:0.6rem;}" +
+      "body.con-pixel .interna{padding-top:4.2rem;}}";
+  document.head.appendChild(estilo);
+
   document.body.insertAdjacentHTML("afterbegin",
     '<div id="pixel-circulo" class="pixel-circulo" role="img" aria-label="Pixel, tu amigo robot"></div>');
 }
