@@ -148,6 +148,7 @@
 
   function terminar(resultado) {
     mensaje(MENSAJES[resultado]);
+    pixelReaccion(resultado === "gana" ? "nivel" : "error");
     if (resultado !== "gana") return;
 
     avance = Math.max(avance, indice + 1);

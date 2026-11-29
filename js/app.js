@@ -48,7 +48,7 @@ let vozOn     = leer("voz", true);
 let efectosOn = leer("efectos", true);
 
 /* Si renombras la carpeta o la canción, cambia solo esta línea */
-const RUTA_MUSICA = "efectos-sonido/Where_the_Fireflies_Rest.mp3";
+const RUTA_MUSICA = "efectos%20sonido/Where_the_Fireflies_Rest.mp3";
 const VOLUMEN_MUSICA = 0.25;   // suave, para no tapar la voz
 const VOLUMEN_BAJO = 0.08;     // mientras alguien habla
 
@@ -273,15 +273,80 @@ function activarEscuchar() {
 }
 
 /* ---- Pixel en un círculo, arriba a la derecha (mapa y actividades) ---- */
+/* ==========================================================
+   PIXEL EN EL CÍRCULO: video de reposo (idle) y reacciones
+   Si renombras un video, cambia solo su línea aquí.
+   ========================================================== */
+const VIDEOS_PIXEL = {
+  idle:    "video/idle.mp4",
+  acierto: "video/acierto.mp4",
+  nivel:   "video/nivel completo.mp4",
+  error:   "video/intentalo_otra_vez.mp4"
+};
+
+// false = los videos de reacción van siempre en silencio.
+// true  = suenan, pero solo si el botón Voz está encendido.
+const REACCIONES_CON_SONIDO = false;
+
+// Una reacción más importante no se interrumpe por una menos importante
+const PRIORIDAD_PIXEL = { idle: 0, acierto: 1, error: 1, nivel: 2 };
+const videosPixel = {};
+let reaccionActual = null;
+
+function terminarReaccion() {
+  if (!reaccionActual) return;
+  const v = videosPixel[reaccionActual];
+  reaccionActual = null;
+  v.pause();
+  v.classList.add("oculto");
+  try { v.currentTime = 0; } catch (error) { /*aún no carga*/ }
+}
+
+/* Las actividades la llaman así: pixelReaccion("acierto" | "error" | "nivel") */
+function pixelReaccion(nombre) {
+  const v = videosPixel[nombre];
+  if (!v) return;                                   // páginas sin círculo: no hace nada
+  if (reaccionActual && PRIORIDAD_PIXEL[reaccionActual] > PRIORIDAD_PIXEL[nombre]) return;
+  if (reaccionActual) terminarReaccion();
+
+  reaccionActual = nombre;
+  v.muted = !(REACCIONES_CON_SONIDO && vozOn);
+  try { v.currentTime = 0; } catch (error) { /*aún no carga*/ }
+  v.classList.remove("oculto");
+  const intento = v.play();
+  if (intento && intento.catch) intento.catch(terminarReaccion);
+}
+
+function crearVideoPixel(nombre) {
+  const v = document.createElement("video");
+  v.className = "pixel-video" + (nombre === "idle" ? "" : " oculto");
+  v.src = encodeURI(VIDEOS_PIXEL[nombre]);            // admite nombres con espacios
+  v.muted = true;
+  v.defaultMuted = true;
+  v.loop = (nombre === "idle");
+  v.playsInline = true;
+  v.preload = "auto";
+  v.disablePictureInPicture = true;
+  v.setAttribute("aria-hidden", "true");
+  if (nombre !== "idle") {
+    v.addEventListener("ended", terminarReaccion);
+    v.addEventListener("error", terminarReaccion);    // si el archivo no existe, no pasa nada
+  }
+  videosPixel[nombre] = v;
+  return v;
+}
+
 function crearPixel() {
   document.body.classList.add("con-pixel");
 
   // El estilo va aquí mismo, así no hay que editar estilos.css
   const estilo = document.createElement("style");
   estilo.textContent =
-    ".pixel-circulo{position:fixed;top:0.6rem;right:0.8rem;z-index:4;width:4.2rem;height:4.2rem;" +
+    ".pixel-circulo{position:fixed;top:0.6rem;right:0.8rem;z-index:4;width:4.2rem;height:4.2rem;overflow:hidden;" +
       "background:#e2f1fd url('img/pixel.png') 52% 14% / 180% no-repeat;" +
       "border:0.25rem solid #1a5fb4;border-radius:50%;box-shadow:0 0.2rem 0.5rem rgba(0,0,0,0.25);}" +
+    ".pixel-video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.2);pointer-events:none;}" +
+    ".pixel-video.oculto{visibility:hidden;}" +
     "body.con-pixel .interna{padding-top:5.3rem;}" +
     "@media (max-width:640px){.pixel-circulo{width:3.4rem;height:3.4rem;top:0.4rem;right:0.5rem;}" +
       "body.con-pixel .interna{padding-top:4.4rem;}}" +
@@ -291,6 +356,21 @@ function crearPixel() {
 
   document.body.insertAdjacentHTML("afterbegin",
     '<div id="pixel-circulo" class="pixel-circulo" role="img" aria-label="Pixel, tu amigo robot"></div>');
+  const circulo = document.getElementById("pixel-circulo");
+
+  // 1.º el idle, para que arranque ya; después las reacciones, ya cargadas y listas
+  const idle = crearVideoPixel("idle");
+  idle.autoplay = true;
+  circulo.appendChild(idle);
+  const intento = idle.play();
+  if (intento && intento.catch) {
+    intento.catch(function () {
+      document.addEventListener("pointerdown", function () { idle.play(); }, { once: true });
+    });
+  }
+  ["acierto", "error", "nivel"].forEach(function (nombre) {
+    circulo.appendChild(crearVideoPixel(nombre));
+  });
 }
 
 /* ---- Arranque ---- */

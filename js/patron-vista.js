@@ -120,6 +120,7 @@
     dibujar();
     casilla(k).classList.add(bien ? "encaja" : "sacude");
     tono(bien ? [660, 880] : [330]);
+    pixelReaccion(bien ? "acierto" : "error");
 
     if (Patron.completo(nivel, secuencia)) { ganar(); return; }
     if (bien) mensaje(MENSAJES.bien);
@@ -144,6 +145,7 @@
     $("pixel").classList.add("salta");
     mensaje(indice < ULTIMO ? MENSAJES.gana : MENSAJES.final);
     tono([523, 659, 784, 1047]);
+    pixelReaccion("nivel");
 
     const colores = ["#ffc933", "#e8574a", "#2e9e5b", "#1a5fb4", "#e8730f"];
     let html = "";

@@ -155,6 +155,7 @@
     document.querySelectorAll('[data-id="' + faltaId + '"]').forEach(function (x) { x.classList.add("pista"); });
     mensaje(MENSAJES.fallo);
     tono([330]);
+    pixelReaccion("error");
   }
 
   async function ejecutar() {
@@ -199,6 +200,7 @@
     $("pixel").classList.add("salta");
     mensaje(indice < ULTIMO ? MENSAJES.gana : MENSAJES.final);
     tono([523, 659, 784, 1047]);
+    pixelReaccion("nivel");
     dibujar();
 
     const colores = ["#ffc933", "#e8574a", "#2e9e5b", "#1a5fb4", "#e8730f"];

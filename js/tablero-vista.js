@@ -108,6 +108,7 @@
     celda.classList.add(repetida ? "sacude" : "encaja");
     mensaje(repetida ? MENSAJES.repite : MENSAJES.bien);
     tono(repetida ? [330] : [660, 880]);
+    pixelReaccion(repetida ? "error" : "acierto");
 
     if (LogicaTablero.completo(tablero)) ganar();
     else if (!repetida && LogicaTablero.atascado(tablero)) mensaje(MENSAJES.atascado);
@@ -126,6 +127,7 @@
     mensaje(indice < ULTIMO ? MENSAJES.gana : MENSAJES.final);
     dibujar();
     tono([523, 659, 784, 1047]);
+    pixelReaccion("nivel");
     $("pixel").classList.add("salta");
 
     const colores = ["#ffc933", "#e8574a", "#2e9e5b", "#1a5fb4", "#e8730f"];

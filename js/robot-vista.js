@@ -116,6 +116,7 @@
     const g = ranura(id);
     if (g) { g.classList.add("sacude"); setTimeout(function () { g.classList.remove("sacude"); }, 600); }
     mensaje(MENSAJES.otroLugar);
+    pixelReaccion("error");
   }
 
   function colocar(uid, id) {
@@ -129,6 +130,7 @@
     dibujar();
     ranura(id).querySelector(".pieza-puesta").classList.add("encaja");
     tono([660, 880]);
+    pixelReaccion("acierto");
     if (Robot.completo(nivel, llenas)) ganar(); else mensaje(MENSAJES.bien);
     return true;
   }
@@ -159,6 +161,7 @@
     mensaje(indice < ULTIMO ? MENSAJES.gana : MENSAJES.final);
     $("pixel").classList.add("salta");
     tono([523, 659, 784, 1047]);
+    pixelReaccion("nivel");
     confeti($("confeti"));
     if (indice === ULTIMO) setTimeout(function () { $("final").showModal(); confeti($("final-confeti")); }, 1800);
   }

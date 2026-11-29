@@ -113,6 +113,7 @@
     const bloquea = Hanoi.cima(torres, a);
     if (bloquea !== null) disco(bloquea).classList.add("pista");
     mensaje(MENSAJES.noCabe);
+    pixelReaccion("error");
     seleccion = null;
     clearTimeout(temporizador);
     temporizador = setTimeout(dibujar, 900);
@@ -124,6 +125,7 @@
     guardar("hanoiAvance", avance);
     mensaje(MENSAJES.gana);
     tono([523, 659, 784, 1047]);
+    pixelReaccion("nivel");
     $("pixel").classList.add("salta");
     $("btn-pista").hidden = true;
     $("btn-deshacer").disabled = true;

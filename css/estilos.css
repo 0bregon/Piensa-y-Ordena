@@ -1117,13 +1117,13 @@ body.con-pixel .interna { padding-top: 5.3rem; }
 }
 
 /* Pixel más grande en pantallas grandes */
-@media (min-width: 1000px) and (min-height: 700px) {
+@media (min-width: 900px) {
   html body.con-pixel .pixel-circulo {
-    width: 7rem;
-    height: 7rem;
-    top: 1rem;
-    right: 1.5rem;
-    border-width: 0.3rem;
+    width: 110px;
+    height: 110px;
+    top: 14px;
+    right: 22px;
+    border-width: 5px;
   }
-  html body.con-pixel .interna { padding-top: 8.5rem; }
+  html body.con-pixel .interna { padding-top: 135px; }
 }
