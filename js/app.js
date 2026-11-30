@@ -47,6 +47,10 @@ let musicaOn  = leer("musica", true);
 let vozOn     = leer("voz", true);
 let efectosOn = leer("efectos", true);
 
+// Voz de Pixel (indicaciones de cada actividad)
+let audioIndicaciones = null;
+let botonVozPixel = null;
+
 /* Si renombras la carpeta o la canción, cambia solo esta línea */
 const RUTA_MUSICA = "efectos%20sonido/Where_the_Fireflies_Rest.mp3";
 const VOLUMEN_MUSICA = 0.25;   // suave, para no tapar la voz
@@ -111,7 +115,8 @@ document.addEventListener("visibilitychange", function () {
 function fijarVoz(valor) {
   vozOn = valor;
   guardar("voz", vozOn);
-  if (!vozOn && "speechSynthesis" in window) speechSynthesis.cancel();
+  if (!vozOn && "speechSynthesis" in window) { speechSynthesis.cancel(); if (typeof pixelDejaDeHablar === "function") pixelDejaDeHablar(); }
+  if (!vozOn) detenerVozPixel();
   pintarBoton("btn-voz", vozOn, "Voz");
 }
 
@@ -192,7 +197,7 @@ function tono(notas) {
 }
 
 /* ---- Sonido al tocar botones y tarjetas ---- */
-const BOTONES_CON_SONIDO = ".nav-btn, .boton-secundario, .boton-redondo, .tarjeta-mapa, .boton-volver, .btn-juego, .cerrar";
+const BOTONES_CON_SONIDO = ".nav-btn, .boton-secundario, .boton-redondo, .tarjeta-mapa, .boton-volver, .btn-juego, .cerrar, .btn-pixel-voz";
 
 function activarSonidosInterfaz() {
   document.addEventListener("click", function (evento) {
@@ -361,6 +366,7 @@ function terminarReaccion() {
 
 /* Las actividades la llaman así: pixelReaccion("acierto" | "error" | "nivel") */
 function pixelReaccion(nombre) {
+  detenerVozPixel();                                // si el niño actúa, Pixel deja de hablar
   sonarDiferido(nombre);                            // el efecto de sonido de esta reacción
   const v = videosPixel[nombre];
   if (!v) return;                                   // páginas sin círculo: no hace nada
@@ -431,10 +437,210 @@ function crearPixel() {
   });
 }
 
+/* ==========================================================
+   VOZ DE PIXEL: indicaciones de cada actividad
+   Un botón abajo; Pixel solo habla si el niño lo toca.
+   Sube cada audio a la carpeta "audio" con estos nombres.
+   Si un audio no existe, el botón de esa actividad no aparece.
+   ========================================================== */
+const INDICACIONES_PIXEL = {
+  actividad1: "audio/actividad1.mp3",
+  actividad2: "audio/actividad2.mp3",
+  actividad3: "audio/actividad3.mp3",
+  actividad4: "audio/actividad4.mp3",
+  actividad5: "audio/actividad5.mp3",
+  actividad6: "audio/actividad6.mp3"
+};
+
+// Estado visual: música baja, círculo de Pixel "late" y el botón cambia a "Detener"
+function marcarHabla(habla) {
+  musica.volume = habla ? VOLUMEN_BAJO : VOLUMEN_MUSICA;
+  const circulo = document.getElementById("pixel-circulo");
+  if (circulo) circulo.classList.toggle("habla", habla);
+  if (botonVozPixel) {
+    botonVozPixel.setAttribute("aria-pressed", String(habla));
+    botonVozPixel.querySelector(".btn-pixel-texto").textContent = habla ? "Detener" : "Escuchar a Pixel";
+  }
+}
+
+function detenerVozPixel() {
+  if (!audioIndicaciones || audioIndicaciones.paused) return;
+  audioIndicaciones.pause();
+  try { audioIndicaciones.currentTime = 0; } catch (error) { /*aún no carga*/ }
+  marcarHabla(false);
+}
+
+function alternarVozPixel() {
+  if (!audioIndicaciones) return;
+  if (!audioIndicaciones.paused) { detenerVozPixel(); return; }
+
+  fijarVoz(true);                                   // tocar el botón enciende la Voz
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  terminarReaccion();
+  try { audioIndicaciones.currentTime = 0; } catch (error) { /*aún no carga*/ }
+  marcarHabla(true);
+  const intento = audioIndicaciones.play();
+  if (intento && intento.catch) intento.catch(function () { marcarHabla(false); });
+}
+
+function montarBotonVozPixel(ruta) {
+  const estilo = document.createElement("style");
+  estilo.textContent =
+    ".btn-pixel-voz{position:fixed;left:50%;bottom:calc(var(--alto-barra,4.6rem) + 0.7rem);transform:translateX(-50%);z-index:4;" +
+      "display:flex;align-items:center;gap:0.5rem;padding:0.55rem 1.3rem;font:inherit;font-size:1.05rem;font-weight:bold;color:#fff;" +
+      "background:var(--naranja-oscuro,#c2530a);border:0;border-bottom:0.25rem solid #8f3806;border-radius:2rem;cursor:pointer;" +
+      "box-shadow:0 0.2rem 0.6rem rgba(0,0,0,0.3);}" +
+    ".btn-pixel-voz .icono{width:1.5rem;height:1.5rem;}" +
+    ".btn-pixel-voz[aria-pressed=\"true\"]{background:var(--azul,#1a5fb4);border-bottom-color:var(--azul-oscuro,#134a8e);}" +
+    ".btn-pixel-voz:active{transform:translateX(-50%) translateY(0.15rem);}" +
+    ".btn-pixel-voz:focus-visible{outline:0.3rem solid var(--tinta,#222);outline-offset:0.15rem;}" +
+    "body.con-voz-pixel .interna{padding-bottom:5.5rem;}" +
+    ".pixel-circulo.habla{animation:pixel-habla 1s ease-in-out infinite;}" +
+    "@keyframes pixel-habla{0%,100%{box-shadow:0 0 0 0 rgba(26,95,180,0.55);}50%{box-shadow:0 0 0 0.6rem rgba(26,95,180,0);}}" +
+    "@media (max-width:640px){.btn-pixel-voz{font-size:0.95rem;padding:0.45rem 1rem;}}";
+  document.head.appendChild(estilo);
+
+  audioIndicaciones = new Audio(ruta);
+  audioIndicaciones.preload = "auto";
+  audioIndicaciones.addEventListener("ended", function () { marcarHabla(false); });
+  audioIndicaciones.addEventListener("error", function () { marcarHabla(false); });
+  window.addEventListener("pagehide", detenerVozPixel);
+
+  document.body.classList.add("con-voz-pixel");
+  document.body.insertAdjacentHTML("beforeend",
+    '<button type="button" id="btn-pixel-voz" class="btn-pixel-voz" aria-pressed="false">' +
+      icono("sonidoOn") + '<span class="btn-pixel-texto">Escuchar a Pixel</span></button>');
+  botonVozPixel = document.getElementById("btn-pixel-voz");
+  botonVozPixel.addEventListener("click", alternarVozPixel);
+
+  // El botón flota justo encima de la barra de navegación, sea cual sea su alto
+  function medirBarra() {
+    const barra = document.getElementById("barra");
+    if (barra) document.documentElement.style.setProperty("--alto-barra", barra.offsetHeight + "px");
+  }
+  medirBarra();
+  window.addEventListener("resize", medirBarra);
+  window.addEventListener("load", medirBarra);
+}
+
+function crearBotonVozPixel() {
+  const ruta = INDICACIONES_PIXEL[pagina];
+  if (!ruta) return;
+  // Solo aparece si el audio de esta actividad existe
+  fetch(ruta, { method: "HEAD" })
+    .then(function (respuesta) { if (respuesta.ok) montarBotonVozPixel(ruta); })
+    .catch(function () { /* sin audio, sin botón */ });
+}
+
+/* ==========================================================
+   VOZ DE PIXEL (voz del navegador)
+   Dice las indicaciones SOLO cuando el niño toca el botón.
+   Obedece al botón Voz de la barra.
+   ========================================================== */
+let pixelHablando = false;
+
+// Elige la voz en español que mejor suene (prefiere español latino y voces "naturales")
+function elegirVozEspanola() {
+  const voces = speechSynthesis.getVoices().filter(function (v) {
+    return v.lang.toLowerCase().replace("_", "-").startsWith("es");
+  });
+  if (!voces.length) return null;
+  const prioridad = ["es-419", "es-mx", "es-us", "es-co", "es-pa", "es-ar", "es-cl", "es-pe", "es-es"];
+  function puntos(v) {
+    const i = prioridad.indexOf(v.lang.toLowerCase().replace("_", "-"));
+    let p = i === -1 ? 0 : 20 - i;
+    if (/natural|online|google/i.test(v.name)) p += 30;
+    return p;
+  }
+  return voces.sort(function (a, b) { return puntos(b) - puntos(a); })[0];
+}
+
+// Qué dice Pixel: la indicación del nivel; si la página no tiene, el mensaje del juego
+function textoDeIndicaciones() {
+  const fuentes = [document.querySelector(".consigna"), document.getElementById("mensaje"), document.getElementById("titulo-pagina")];
+  for (let i = 0; i < fuentes.length; i++) {
+    const texto = fuentes[i] ? (fuentes[i].innerText || fuentes[i].textContent || "").trim() : "";
+    if (texto) return texto;
+  }
+  return "";
+}
+
+function pintarBotonPixelVoz() {
+  const boton = document.getElementById("btn-pixel-voz");
+  if (!boton) return;
+  boton.setAttribute("aria-pressed", String(pixelHablando));
+  boton.querySelector("span").textContent = pixelHablando ? "Detener" : "Escuchar a Pixel";
+  const circulo = document.getElementById("pixel-circulo");
+  if (circulo) circulo.classList.toggle("habla", pixelHablando);
+}
+
+function pixelDejaDeHablar() {
+  pixelHablando = false;
+  musica.volume = VOLUMEN_MUSICA;
+  pintarBotonPixelVoz();
+}
+
+function alternarVozPixel() {
+  if (pixelHablando) { speechSynthesis.cancel(); pixelDejaDeHablar(); return; }
+
+  const texto = textoDeIndicaciones();
+  if (!texto) return;
+  fijarVoz(true);                       // si la voz estaba apagada, el niño la pidió: se enciende
+  speechSynthesis.cancel();
+
+  const dicho = new SpeechSynthesisUtterance(texto);
+  const voz = elegirVozEspanola();
+  if (voz) { dicho.voice = voz; dicho.lang = voz.lang; } else { dicho.lang = "es"; }
+  dicho.rate = 0.9;
+  dicho.pitch = 1.1;
+  dicho.onstart = function () {
+    pixelHablando = true;
+    musica.volume = VOLUMEN_BAJO;
+    pintarBotonPixelVoz();
+  };
+  dicho.onend = dicho.onerror = pixelDejaDeHablar;
+  speechSynthesis.speak(dicho);
+}
+
+function ajustarAltoBarra() {
+  const barra = document.getElementById("barra");
+  if (barra) document.documentElement.style.setProperty("--alto-barra", barra.offsetHeight + "px");
+}
+
+function crearBotonVozPixel() {
+  if (!("speechSynthesis" in window)) return;
+  document.body.classList.add("con-voz-pixel");
+
+  const estilo = document.createElement("style");
+  estilo.textContent =
+    ".btn-pixel-voz{position:fixed;right:0.8rem;bottom:calc(var(--alto-barra,5rem) + 0.7rem);z-index:4;" +
+      "display:flex;align-items:center;gap:0.5rem;padding:0.55rem 1.1rem;font:inherit;font-weight:bold;font-size:1.1rem;" +
+      "color:#fff;background:var(--azul,#1a5fb4);border:0.2rem solid var(--borde,#12294a);border-radius:2rem;" +
+      "box-shadow:0 0.2rem 0.5rem rgba(0,0,0,0.25);cursor:pointer;}" +
+    ".btn-pixel-voz svg{width:1.5rem;height:1.5rem;fill:currentColor;stroke:currentColor;}" +
+    ".btn-pixel-voz[aria-pressed='true']{background:#e8730f;}" +
+    "body.con-voz-pixel .interna{padding-bottom:5.5rem;}" +
+    ".pixel-circulo.habla{animation:pixelHabla 0.9s ease-in-out infinite;}" +
+    "@keyframes pixelHabla{0%,100%{box-shadow:0 0 0 0 rgba(255,201,51,0.95);}50%{box-shadow:0 0 0 0.6rem rgba(255,201,51,0);}}" +
+    "@media (prefers-reduced-motion:reduce){.pixel-circulo.habla{animation:none;box-shadow:0 0 0 0.35rem #ffc933;}}";
+  document.head.appendChild(estilo);
+
+  document.body.insertAdjacentHTML("beforeend",
+    '<button type="button" id="btn-pixel-voz" class="btn-pixel-voz" aria-pressed="false" ' +
+      'aria-label="Escuchar las indicaciones de Pixel">' + icono("sonidoOn") + '<span>Escuchar a Pixel</span></button>');
+  document.getElementById("btn-pixel-voz").addEventListener("click", alternarVozPixel);
+
+  ajustarAltoBarra();
+  window.addEventListener("resize", ajustarAltoBarra);
+  window.addEventListener("pagehide", function () { speechSynthesis.cancel(); });
+}
+
 /* ---- Arranque ---- */
 if (pagina !== "inicio") crearBarra();
 if (pagina === "mapa" || pagina.indexOf("actividad") === 0) crearPixel();
+if (pagina.indexOf("actividad") === 0) crearBotonVozPixel();
 activarVentanas();
 activarEscuchar();
 cargarEfectos();
 activarSonidosInterfaz();
+if (pagina.indexOf("actividad") === 0) crearBotonVozPixel();
