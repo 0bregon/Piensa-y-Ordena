@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -14,55 +15,86 @@
     <section class="escena" aria-labelledby="titulo-inicio">
 
       <header class="cabecera">
-        <h1 id="titulo-inicio" class="titulo"><span>Piensa</span><span>y Ordena</span></h1>
+        <h1 id="titulo-inicio" class="titulo">
+          <span>Piensa</span><span>y Ordena</span>
+        </h1>
         <p class="subtitulo">Mis primeros pasos en lógica y programación</p>
       </header>
 
       <div class="botones">
+
+        <!-- BOTON GUIA -->
         <button type="button" id="btn-guia" class="boton-redondo">
           <span class="circulo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.5C5 4.5 8.5 4.5 11.2 6v13.5C8.5 18 5 18 2 19zM22 5.5C19 4.5 15.5 4.5 12.8 6v13.5c2.7-1.5 6.2-1.5 9.2-.5z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 5.5C5 4.5 8.5 4.5 11.2 6v13.5C8.5 18 5 18 2 19zM22 5.5C19 4.5 15.5 4.5 12.8 6v13.5c2.7-1.5 6.2-1.5 9.2-.5z"/>
+            </svg>
           </span>
           <span class="etiqueta">Guía</span>
         </button>
 
+        <!-- BOTON VIDEO -->
+        <button type="button" id="btn-video" class="boton-redondo">
+          <span class="circulo">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </span>
+          <span class="etiqueta">Video</span>
+        </button>
+
+        <!-- BOTON COMENZAR -->
         <a class="boton-redondo grande" href="mapa.html">
           <span class="circulo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5v15l12-7.5z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 4.5v15l12-7.5z"/>
+            </svg>
           </span>
           <span class="etiqueta">Comenzar</span>
         </a>
+
       </div>
 
       <img class="escuela" src="img/escuela2.png" alt="">
-      <img class="mascota" src="img/pixel.png" alt="">
+      <img class="mascota" src="img/pixel.png" alt="Pixel">
+
       <div class="letrero">
         <p class="letrero-tabla">¡Aprende<br>jugando!</p>
         <span class="letrero-poste"></span>
       </div>
 
-      <!-- GUÍA DIDÁCTICA (se abre con el botón Guía) -->
+      <!-- GUIA DIDACTICA -->
       <dialog id="guia" aria-labelledby="guia-titulo">
         <div class="guia-contenido">
+
           <h2 id="guia-titulo">Guía didáctica</h2>
 
           <div class="guia-columnas">
+
             <section aria-labelledby="datos-titulo">
               <h3 id="datos-titulo">Datos del recurso</h3>
+
               <dl>
                 <dt>Nivel educativo</dt>
                 <dd>Primer grado de primaria</dd>
+
                 <dt>Asignatura</dt>
                 <dd>Informática, Área 4: Lógica y Programación</dd>
+
                 <dt>Dirigido a</dt>
                 <dd>Estudiantes de primer grado, de 6 a 7 años</dd>
+
                 <dt>Objetivo de aprendizaje (MEDUCA)</dt>
-                <dd>Reconocer los principios básicos de programación a través de ejemplos simples y juegos interactivos.</dd>
+                <dd>
+                  Reconocer los principios básicos de programación
+                  a través de ejemplos simples y juegos interactivos.
+                </dd>
               </dl>
             </section>
 
             <section aria-labelledby="nav-titulo">
               <h3 id="nav-titulo">Cómo moverte</h3>
+
               <ul>
                 <li>Toca <strong>Inicio</strong> para regresar a esta pantalla.</li>
                 <li>Toca <strong>Mapa</strong> para elegir a dónde ir.</li>
@@ -72,16 +104,80 @@
                 <li>Toca <strong>Efectos</strong> para encender o apagar los sonidos del juego.</li>
               </ul>
             </section>
+
           </div>
 
-          <button type="button" class="boton-secundario cerrar">Cerrar</button>
+          <button type="button" class="boton-secundario cerrar">
+            Cerrar
+          </button>
+
         </div>
       </dialog>
-    </section>
 
+      <!-- VIDEO EDUCATIVO DE YOUTUBE -->
+      <dialog id="dialogo-video" aria-labelledby="titulo-video">
+        <div class="guia-contenido">
+
+          <h2 id="titulo-video">¡Aprendamos sobre programación!</h2>
+
+          <iframe
+            id="youtube-video"
+            width="100%"
+            height="315"
+            src=""
+            title="Video educativo sobre programación"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+          </iframe>
+
+          <button type="button" id="cerrar-video" class="boton-secundario">
+            Cerrar
+          </button>
+
+        </div>
+      </dialog>
+
+    </section>
 
   </main>
 
   <script src="js/app.js"></script>
+
+  <!-- FUNCIONALIDAD DEL VIDEO -->
+  <script>
+    const btnVideo = document.getElementById("btn-video");
+    const dialogoVideo = document.getElementById("dialogo-video");
+    const youtubeVideo = document.getElementById("youtube-video");
+    const cerrarVideo = document.getElementById("cerrar-video");
+
+    //reemplazar con el identificador real del video de youtube
+    const enlaceVideo = "https://www.youtube.com/embed/ID_DEL_VIDEO?autoplay=1";
+
+    btnVideo?.addEventListener("click", () => {
+      dialogoVideo.showModal();
+      youtubeVideo.src = enlaceVideo;
+    });
+
+    function detenerVideo() {
+      youtubeVideo.src = "";
+      if (dialogoVideo.open) {
+        dialogoVideo.close();
+      }
+    }
+
+    cerrarVideo?.addEventListener("click", detenerVideo);
+
+    dialogoVideo?.addEventListener("click", (e) => {
+      if (e.target === dialogoVideo) {
+        detenerVideo();
+      }
+    });
+
+    dialogoVideo?.addEventListener("close", () => {
+      youtubeVideo.src = "";
+    });
+  </script>
+
 </body>
 </html>

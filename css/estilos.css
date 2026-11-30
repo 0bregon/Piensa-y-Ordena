@@ -1127,3 +1127,22 @@ body.con-pixel .interna { padding-top: 5.3rem; }
   }
   html body.con-pixel .interna { padding-top: 135px; }
 }
+
+#dialogo-video {
+  width: min(90%, 750px);
+  border: none;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+#dialogo-video iframe {
+  display: block;
+  width: 100%;
+  max-width: 700px;
+  border: none;
+  border-radius: 12px;
+}
+
+#dialogo-video::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
